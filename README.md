@@ -20,25 +20,22 @@ MongoDB (products collection)
 
 The controller handles HTTP parameters, the service validates criteria and builds response metadata, and the repository performs filtering, exact counting, sorting and pagination in MongoDB.
 
-## Private repository access for a reviewer
+## Repository access for client review
 
-The repository may remain private. A reviewer needs their own GitHub account and must be invited before cloning:
+This repository is currently public, so the reviewer can open the source and clone it without a GitHub invitation. Share this repository URL:
 
-1. Open repository **Settings → Collaborators** (or **Collaborators and teams**) and invite the client's GitHub username or email.
-2. The client accepts the invitation while signed in to GitHub.
-3. They clone with HTTPS or SSH. HTTPS authentication is handled by Git Credential Manager/browser sign-in; SSH requires their public key to be added to their GitHub account.
-4. Never share your GitHub password or put a token in the clone URL or README.
+https://github.com/Rohit-Singh-1991/Greenfield-Product-Search
 
-Clone the review branch (the assignment implementation is currently on `feature/product-search`):
+Clone the default `main` branch:
 
 ```bash
-git clone --branch feature/product-search --single-branch https://github.com/Rohit-Singh-1991/Greenfield-Product-Search.git
+git clone https://github.com/Rohit-Singh-1991/Greenfield-Product-Search.git
 cd Greenfield-Product-Search
 ```
 
-**Important:** cloning without `--branch feature/product-search` checks out the repository default branch. The review branch must be used until its PR is merged or it is made the default branch.
+The complete product-search implementation and the page-validation fix are merged into `main`. Do not use the older `feature/product-search` branch for a fresh review.
 
-If client GitHub access is not possible, send an approved source ZIP or transfer the repository to a client-owned GitHub organization. Do not make a private repository public just to avoid access setup.
+Because the repository is public, anyone with the URL can view its source. Do not commit credentials, private customer data, or production secrets.
 
 ## Prerequisites
 
