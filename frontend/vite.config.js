@@ -11,5 +11,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
+    // Keep browser-driven Playwright specs out of the Vitest unit-test run.
+    include: ['src/**/*.test.{js,jsx}'],
   },
 });
