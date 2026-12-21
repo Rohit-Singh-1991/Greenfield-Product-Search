@@ -31,10 +31,10 @@ jobs:
           SOURCE_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           mkdir source
-          curl --fail --silent --show-error --location \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \
+          curl --fail --silent --show-error --location \\
+            --header "Authorization: Bearer $GH_TOKEN" \\
+            --header "Accept: application/vnd.github+json" \\
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \\
             | tar -xz --strip-components=1 -C source
       - uses: actions/setup-java@v4
         with:
@@ -57,10 +57,10 @@ jobs:
           SOURCE_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           mkdir source
-          curl --fail --silent --show-error --location \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \
+          curl --fail --silent --show-error --location \\
+            --header "Authorization: Bearer $GH_TOKEN" \\
+            --header "Accept: application/vnd.github+json" \\
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \\
             | tar -xz --strip-components=1 -C source
       - uses: actions/setup-node@v4
         with:
@@ -84,10 +84,10 @@ jobs:
           SOURCE_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           mkdir source
-          curl --fail --silent --show-error --location \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \
+          curl --fail --silent --show-error --location \\
+            --header "Authorization: Bearer $GH_TOKEN" \\
+            --header "Accept: application/vnd.github+json" \\
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \\
             | tar -xz --strip-components=1 -C source
       - uses: actions/setup-node@v4
         with:
@@ -101,3 +101,80 @@ jobs:
       - name: Run browser tests
         working-directory: source/frontend
         run: npm run test:e2e
+
+  performance-evidence:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Download source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          mkdir source
+          curl --fail --silent --show-error --location \\
+            --header "Authorization: Bearer $GH_TOKEN" \\
+            --header "Accept: application/vnd.github+json" \\
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \\
+            | tar -xz --strip-components=1 -C source
+          mkdir -p source/artifacts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: source/backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Load the full deterministic dataset
+        run: |
+          docker run --rm --network host \\
+            -v "$GITHUB_WORKSPACE/source:/workspace" mongo:7 \\
+            mongosh "mongodb://127.0.0.1:27017/searchhub_perf" --quiet \\
+            --file /workspace/scripts/seed-local-50000.js
+      - name: Start the search API
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/searchhub_perf
+        run: |
+          nohup mvn --batch-mode -f source/backend/pom.xml spring-boot:run \\
+            > source/artifacts/backend.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/api/products/search \\
+              > /tmp/search-response.json; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat source/artifacts/backend.log
+          exit 1
+      - name: Measure 60 broad searches after warm-up
+        run: |
+          BENCHMARK_OUTPUT=source/artifacts/search-benchmark.json \\
+            node source/scripts/benchmark-search.mjs
+      - name: Capture MongoDB execution statistics
+        run: |
+          docker run --rm --network host \\
+            -v "$GITHUB_WORKSPACE/source:/workspace" mongo:7 \\
+            mongosh "mongodb://127.0.0.1:27017/searchhub_perf" --quiet \\
+            --file /workspace/scripts/explain-search.mongosh.js \\
+            > source/artifacts/mongodb-explain.json
+      - name: Upload performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: searchhub-performance-evidence
+          path: |
+            source/artifacts/search-benchmark.json
+            source/artifacts/mongodb-explain.json
+          if-no-files-found: warn
+          retention-days: 30
