@@ -28,7 +28,7 @@ jobs:
       - name: Download source
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+          SOURCE_REF: ${{ github.sha }}
         run: |
           mkdir source
           curl --fail --silent --show-error --location \
@@ -54,7 +54,7 @@ jobs:
       - name: Download source
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+          SOURCE_REF: ${{ github.sha }}
         run: |
           mkdir source
           curl --fail --silent --show-error --location \
@@ -81,7 +81,7 @@ jobs:
       - name: Download source
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+          SOURCE_REF: ${{ github.sha }}
         run: |
           mkdir source
           curl --fail --silent --show-error --location \
@@ -118,7 +118,7 @@ jobs:
       - name: Download source
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+          SOURCE_REF: ${{ github.sha }}
         run: |
           mkdir source
           curl --fail --silent --show-error --location \
