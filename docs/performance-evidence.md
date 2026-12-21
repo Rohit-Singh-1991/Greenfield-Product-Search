@@ -49,6 +49,14 @@ The CI acceptance script `scripts/acceptance-check.mjs` ran against the live Spr
 
 The uploaded artifact contains the complete `acceptance-check.log`, benchmark JSON and MongoDB explain JSON.
 
+## Full-fixture API acceptance
+
+The same workflow run also executed `scripts/acceptance-check.mjs` against the 50,007-record dataset:
+
+- 9 checks passed; 0 failed.
+- Covered active fixture inclusion/exclusion, literal A+B and regex input, category-prefix filtering, stable pagination, invalid inputs and empty results.
+- The suite also verifies that a valid page beyond the last results returns an empty item list without changing the exact total or totalPages.
+
 ## Dataset and indexes
 
 | Dataset measure | Count |
