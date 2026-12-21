@@ -39,6 +39,12 @@ class ProductSearchCriteriaTest {
     }
 
     @Test
+    void allowsPagesBeyondOneThousandForLargeCatalogs() {
+        ProductSearchCriteria criteria = ProductSearchCriteria.create("", null, 1001, 20);
+        assertEquals(1001, criteria.page());
+    }
+
+    @Test
     void rejectsQueryLongerThanEightyCharacters() {
         assertThrows(InvalidSearchException.class,
                 () -> ProductSearchCriteria.create("a".repeat(81), null, 0, 20));
