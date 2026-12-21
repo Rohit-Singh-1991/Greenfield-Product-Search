@@ -90,3 +90,20 @@ GET http://localhost:8080/api/products/search?q=alpha&page=3&size=2
 ## Dataset and performance note
 
 These tests use the small sample dataset only. They verify the search behavior and UI wiring, not the assignment's 50,007-record performance requirement. Import the clean assignment fixture separately and record real latency and MongoDB explain statistics before making performance claims.
+
+
+## Automated browser checks
+
+Run these from `frontend` after installing dependencies and Chromium:
+
+```powershell
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser suite covers search/filter/clear, mobile width, pagination, fast successive input changes with an intentionally delayed older response, no-result state and visible API errors. It uses deterministic API route stubs for the UI scenarios; MongoDB integration is tested by the backend suite.
+
+## Full-dataset performance evidence
+
+For a performance run, use a disposable assignment database only. Load the 50,007-row seed, start the backend, then run `node .\scripts\benchmark-search.mjs` with `BENCHMARK_OUTPUT=artifacts\search-benchmark.json`. Capture query/index execution details using `scripts\explain-search.mongosh.js`. The explain script refuses to run unless it sees exactly 50,000 generated records plus seven fixtures. Record both output files together; the 200 ms p95 value is a diagnostic target, not a hardware-independent acceptance gate.
