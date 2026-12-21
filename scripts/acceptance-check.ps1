@@ -3,6 +3,7 @@
 # powershell -ExecutionPolicy Bypass -File .\scripts\acceptance-check.ps1
 $ErrorActionPreference = 'Stop'
 $base = if ($env:SEARCH_URL) { $env:SEARCH_URL } else { 'http://localhost:8080/api/products/search' }
+Write-Host "Target API: $base"
 $passed = 0
 $failed = 0
 
