@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 /** Exercises the Mongo query against the local or CI MongoDB service. */
-@SpringBootTest
+@SpringBootTest(properties = "spring.data.mongodb.uri=mongodb://localhost:27017/searchhub_catalog_test")
 class MongoProductSearchRepositoryTest {
     @Autowired
     private ProductSearchRepository repository;
