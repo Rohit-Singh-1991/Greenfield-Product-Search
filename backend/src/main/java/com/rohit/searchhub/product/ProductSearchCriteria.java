@@ -21,8 +21,8 @@ public record ProductSearchCriteria(String prefix, ProductCategory category, int
 
         int requestedPage = page == null ? 0 : page;
         int requestedSize = size == null ? 20 : size;
-        if (requestedPage < 0) {
-            throw new InvalidSearchException("Page must be zero or greater.");
+        if (requestedPage < 0 || requestedPage > 1000) {
+            throw new InvalidSearchException("Page must be between 0 and 1000.");
         }
         if (requestedSize < 1 || requestedSize > 100) {
             throw new InvalidSearchException("Size must be between 1 and 100.");
