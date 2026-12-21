@@ -66,6 +66,14 @@ Start MongoDB:
 docker compose up -d mongo
 ```
 
+For a quick local smoke test, load the small deterministic sample catalog:
+
+```bash
+mongosh "mongodb://localhost:27017/searchhub_catalog" scripts/seed-sample.js
+```
+
+This sample is only for manual UI/API checks. The assignment's 50,007-record fixture is not stored in this repository; use the supplied fixture for acceptance and performance checks when it is available.
+
 Start the API:
 
 ```bash
@@ -84,6 +92,19 @@ npm run dev
 Open the Vite URL (normally http://localhost:5173). Vite proxies API calls to Spring Boot on port 8080.
 
 The API expects the assignment's deterministic 50,007 product documents in the `products` collection of `searchhub_catalog`. Load the provided clean fixture data into this local database before checking the fixture examples. An empty database correctly returns an empty result; the application does not generate substitute product data.
+
+## Manual test checklist
+
+1. Start MongoDB and load the sample script above.
+2. Start the API and confirm `GET /api/products/search` returns active products.
+3. Search for `alpha` and confirm matching names begin with the prefix, regardless of input case.
+4. Search for `A+B` and `.*`; each must be treated as literal text, not as regex syntax.
+5. Select TOOLS, OFFICE and ELECTRONICS and confirm category filtering.
+6. Confirm inactive sample records are never returned.
+7. Request page 0 and page 1 with size 2; verify stable name ordering and exact totals.
+8. Try page values below zero, above 1000, size 0 and size 101; each should return HTTP 400.
+9. Clear the search and category and confirm all active products are returned.
+10. Stop the API and verify the UI displays a readable request error.
 
 ## Tests
 
