@@ -45,6 +45,18 @@ class ProductSearchControllerTest {
     }
 
     @Test
+    void rejectsPageAboveMaximumWithHttp400BeforeCallingServiceEvenWithOtherFilters() throws Exception {
+        mockMvc.perform(get("/api/products/search")
+                        .param("q", "alpha")
+                        .param("category", "TOOLS")
+                        .param("page", "1001")
+                        .param("size", "20"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(searchService);
+    }
+
+    @Test
     void acceptsMaximumPageAndDelegatesToService() throws Exception {
         when(searchService.search(null, null, ProductSearchCriteria.MAX_PAGE, null))
                 .thenReturn(new ProductSearchResponse(List.of(), ProductSearchCriteria.MAX_PAGE, 20, 0, 0));
