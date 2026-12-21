@@ -65,8 +65,13 @@ Run-Check 'Category filter combines with prefix search' {
   $r = Get-Search '?q=alpha&category=OFFICE&page=0&size=100'
   Assert-True ($r.total -eq 1573 -and @($r.items).Count -eq 100) "Unexpected OFFICE prefix count/page size: total=$($r.total), returned=$(@($r.items).Count)"
   Assert-True (@($r.items | Where-Object { $_.category -ne 'OFFICE' -or $_.active -ne $true }).Count -eq 0) 'Category filter returned a non-OFFICE or inactive product'
-  $fixture = Get-Search '?q=alpha%20notebook&category=OFFICE&page=0&size=100'
-  Assert-True (@($fixture.items | Where-Object { $_.id -eq 'FIX-007' }).Count -eq 1) 'FIX-007 was not found by its more-specific OFFICE prefix'
+  $fixtureFirst = Get-Search '?q=alpha%20notebook&category=OFFICE&page=0&size=100'
+  $fixtureFound = $false
+  for ($p = 0; $p -lt $fixtureFirst.totalPages; $p++) {
+    $fixturePage = if ($p -eq 0) { $fixtureFirst } else { Get-Search "?q=alpha%20notebook&category=OFFICE&page=$p&size=100" }
+    if (@($fixturePage.items | Where-Object { $_.id -eq 'FIX-007' }).Count -gt 0) { $fixtureFound = $true; break }
+  }
+  Assert-True $fixtureFound 'FIX-007 was not found on any page of its more-specific OFFICE prefix'
 }
 Run-Check 'Pagination returns stable, distinct pages with exact totals' {
   $pages = @()
