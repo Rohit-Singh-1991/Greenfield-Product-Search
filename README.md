@@ -172,7 +172,7 @@ npm run test:e2e
 
 The Playwright suite combines deterministic UI tests (mocked responses for loading/error/race conditions) with live end-to-end integration tests through Vite, Spring Boot and MongoDB. The live tests cover real active-only search, category filters, literal metacharacters, pagination and HTTP 400 validation.
 
-GitHub Actions runs backend tests, dependency security audit, frontend unit tests/build, browser UI and live API integration tests, and a full-seed MongoDB performance-evidence job on pushes to main and pull requests. The performance job stores benchmark and explain-plan output as a downloadable workflow artifact.
+GitHub Actions runs backend tests, dependency security audit, frontend unit tests/build, browser UI and live API integration tests, and a full-seed MongoDB job that runs all nine deterministic API acceptance checks, a 60-request benchmark and MongoDB execution-plan capture. The performance job stores acceptance, benchmark and explain-plan output as a downloadable workflow artifact.
 
 ## Indexes and performance
 
