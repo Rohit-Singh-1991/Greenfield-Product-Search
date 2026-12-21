@@ -5,13 +5,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * HTTP endpoint for searching the active product catalog.
- */
+/** HTTP adapter for catalog search. */
 @RestController
 @RequestMapping("/api/products")
 public class ProductSearchController {
-
     private final ProductSearchService searchService;
 
     public ProductSearchController(ProductSearchService searchService) {
