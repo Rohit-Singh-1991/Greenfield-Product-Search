@@ -23,7 +23,8 @@ function stageNames(value) {
 }
 
 function summarizeExplain(explain) {
-  const cursor = explain.stages?.find(stage => stage.$cursor)?.$cursor;
+  const aggregateStages = Array.isArray(explain.stages) ? explain.stages : [];
+  const cursor = aggregateStages.find(stage => stage.$cursor)?.$cursor;
   const queryPlanner = explain.queryPlanner || cursor?.queryPlanner || {};
   const executionStats = explain.executionStats || cursor?.executionStats || {};
 
