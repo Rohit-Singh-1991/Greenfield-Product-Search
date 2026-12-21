@@ -23,8 +23,10 @@ function stageNames(value) {
 }
 
 function summarizeExplain(explain) {
-  const aggregateStages = Array.isArray(explain.stages) ? explain.stages : [];
-  const cursor = aggregateStages.find(stage => stage.$cursor)?.$cursor;
+  // MongoDB returns an array of pipeline stages for some aggregation explain
+  // shapes, but find/count explain responses may expose stages differently.
+  const pipelineStages = Array.isArray(explain.stages) ? explain.stages : [];
+  const cursor = pipelineStages.find(stage => stage && stage.$cursor)?.$cursor;
   const queryPlanner = explain.queryPlanner || cursor?.queryPlanner || {};
   const executionStats = explain.executionStats || cursor?.executionStats || {};
 
