@@ -1,1 +1,125 @@
-# Greenfield-Product-Search
+# SearchHub — Product Catalog Search
+
+A full-stack catalog search application using React, Bootstrap, Java 21, Spring Boot and MongoDB.
+
+The scope is limited to product search. Login, administration and deployment are intentionally excluded.
+
+## Architecture
+
+```text
+React + Bootstrap (Vite)
+        |
+        | GET /api/products/search
+        v
+Spring Boot REST API
+  Controller -> Service -> MongoDB repository
+        |
+        v
+MongoDB (products collection)
+```
+
+The controller handles HTTP parameters, the service validates the search criteria and creates response metadata, and the repository performs filtering, exact counting, sorting and pagination in MongoDB.
+
+## API
+
+```http
+GET /api/products/search?q=alpha&category=TOOLS&page=0&size=2
+```
+
+| Parameter | Default | Rules |
+|---|---:|---|
+| q | empty | Trimmed and lowercased with Locale.ROOT; literal prefix; max 80 characters |
+| category | empty | Exact enum: TOOLS, OFFICE or ELECTRONICS |
+| page | 0 | Zero-based, 0–1000 |
+| size | 20 | 1–100 |
+
+Only active products are returned. Sort order is `nameKey ASC, _id ASC`, giving a stable order when names repeat. MongoDB applies skip/limit, and total is counted before pagination.
+
+Example response:
+
+```json
+{
+  "items": [
+    { "id": "FIX-001", "name": "Alpha Drill", "category": "TOOLS", "priceCents": 10000 }
+  ],
+  "page": 0,
+  "size": 2,
+  "total": 3,
+  "totalPages": 2
+}
+```
+
+Invalid parameters return HTTP 400 with a JSON error message.
+
+## Prerequisites
+
+- Java 21
+- Maven 3.9+
+- Node.js 20+
+- Docker Compose (or MongoDB 7 running locally)
+
+## Run locally
+
+Start MongoDB:
+
+```bash
+docker compose up -d mongo
+```
+
+Start the API:
+
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+Start the UI in another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL (normally http://localhost:5173). Vite proxies API calls to Spring Boot on port 8080.
+
+The API expects the assignment's deterministic 50,007 product documents in the `products` collection of `searchhub_catalog`. Load the provided clean fixture data into this local database before checking the fixture examples. An empty database correctly returns an empty result; the application does not generate substitute product data.
+
+## Tests
+
+Backend:
+
+```bash
+cd backend
+mvn test
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm install
+npm test
+npm run build
+```
+
+## Indexes and performance
+
+The product document declares compound indexes for the two supported query shapes:
+
+- `active, nameKey, _id` for broad and name-prefix queries.
+- `active, category, nameKey, _id` when a category filter is present.
+
+Check index selection with MongoDB `explain("executionStats")` using the full fixture dataset. Record actual hardware, seed size, p50, p95, max latency, and keys/documents examined. No benchmark result is claimed by this README because it must come from a real run.
+
+## Implementation notes
+
+- Search input is normalized using Locale.ROOT; the stored normalized `nameKey` is used for prefix matching.
+- Regex metacharacters in the input are escaped so values such as `.*` and `A+B` are treated literally.
+- Exact count is retained because it is part of the required response contract.
+- The UI debounces typing by 300 ms and aborts obsolete requests.
+- Prices are stored in integer cents and formatted as USD in the browser.
+
+## AI assistance and verification
+
+AI assistance was used to help draft project structure and test cases. Review the implementation and run the commands above locally before submission. Record the actual versions and outputs from the machine used for verification. Do not report a test or performance result unless it was run and observed.
