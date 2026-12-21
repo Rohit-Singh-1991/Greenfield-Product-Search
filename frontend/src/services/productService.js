@@ -1,0 +1,25 @@
+const API_URL = '/api/products/search';
+
+/** Requests one page; the browser never loads the full catalog. */
+export async function searchProducts({ query, category, page, size, signal }) {
+  const params = new URLSearchParams({
+    q: query,
+    page: String(page),
+    size: String(size),
+  });
+
+  if (category) params.set('category', category);
+
+  const response = await fetch(`${API_URL}?${params.toString()}`, { signal });
+  if (!response.ok) {
+    let message = 'Something went wrong while searching. Please try again.';
+    try {
+      const body = await response.json();
+      message = body.message || message;
+    } catch {
+      // Some reverse proxies return a non-JSON error page.
+    }
+    throw new Error(message);
+  }
+  return response.json();
+}

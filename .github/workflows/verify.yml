@@ -1,0 +1,76 @@
+name: Verify
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/product-search]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      # The repository uses Git's SHA-256 object format. Downloading the source
+      # archive avoids older checkout actions initializing a SHA-1 worktree.
+      - name: Download source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          mkdir source
+          curl --fail --silent --show-error --location \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \
+            | tar -xz --strip-components=1 -C source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: source/backend/pom.xml
+      - name: Run backend tests
+        working-directory: source/backend
+        env:
+          MONGODB_URI: mongodb://localhost:27017/searchhub_ci
+        run: mvn --batch-mode test
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          mkdir source
+          curl --fail --silent --show-error --location \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \
+            | tar -xz --strip-components=1 -C source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        working-directory: source/frontend
+        run: npm install
+      - name: Run frontend tests
+        working-directory: source/frontend
+        run: npm test
+      - name: Build frontend
+        working-directory: source/frontend
+        run: npm run build
