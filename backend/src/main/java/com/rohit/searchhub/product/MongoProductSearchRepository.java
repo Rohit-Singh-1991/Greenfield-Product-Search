@@ -38,7 +38,7 @@ public class MongoProductSearchRepository implements ProductSearchRepository {
         conditions.add(Criteria.where("active").is(true));
 
         if (!criteria.prefix().isEmpty()) {
-            // Escape regex metacharacters but retain a simple anchored prefix for Mongo index use.
+            // Java's quoted regex group prevents user input from becoming a pattern.
             String literalPrefix = "^" + Pattern.quote(criteria.prefix());
             conditions.add(Criteria.where("nameKey").regex(literalPrefix));
         }
