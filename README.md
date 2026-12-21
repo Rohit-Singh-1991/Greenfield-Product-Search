@@ -41,7 +41,7 @@ Because the repository is public, anyone with the URL can view its source. Do no
 
 - Java 21
 - Maven 3.9+
-- Node.js 20+ (includes npm)
+- Node.js 20.19+ (includes npm; required by the current Vite/jsdom toolchain)
 - Docker Desktop with Docker Compose v2
 
 No hosted services, external API keys, or paid services are required for the local review setup.
@@ -152,16 +152,27 @@ npm test
 npm run build
 ```
 
-Browser acceptance tests (Chromium):
+Browser acceptance tests (Chromium) require MongoDB, the sample data and the Spring Boot API to be running. Start these in separate terminals first:
 
 ```powershell
+docker compose up -d mongo
+cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts\\seed-sample.js"
+cd backend
+mvn spring-boot:run
+```
+
+Then run the browser suite from another terminal:
+
+```powershell
+cd frontend
+npm install
 npx playwright install chromium
 npm run test:e2e
 ```
 
-The Playwright suite covers search/filter/clear, mobile layout, server-page navigation, debounced rapid typing with stale-response protection, and empty/error states. API responses are stubbed in these browser tests so the UI journeys are deterministic; the backend MongoDB integration tests run separately.
+The Playwright suite combines deterministic UI tests (mocked responses for loading/error/race conditions) with live end-to-end integration tests through Vite, Spring Boot and MongoDB. The live tests cover real active-only search, category filters, literal metacharacters, pagination and HTTP 400 validation.
 
-GitHub Actions runs backend tests, frontend unit tests/build, Playwright browser tests, and a full-seed performance-evidence job on pushes to the review branch and pull requests to main. Check the latest workflow result before treating a change as verified.
+GitHub Actions runs backend tests, dependency security audit, frontend unit tests/build, browser UI and live API integration tests, and a full-seed MongoDB performance-evidence job on pushes to main and pull requests. The performance job stores benchmark and explain-plan output as a downloadable workflow artifact.
 
 ## Indexes and performance
 
