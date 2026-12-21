@@ -194,7 +194,7 @@ cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog --quiet 
 
 The explain script verifies the exact seed count and records MongoDB version, available indexes, winning plans, keys/documents examined and execution times for broad, literal-prefix and category-prefix queries. The current search plans use the declared compound indexes. The <=200 ms p95 target is diagnostic, not hardware-independent.
 
-GitHub Actions performs the same full-seed benchmark and explain capture in its `performance-evidence` job. Download the `searchhub-performance-evidence` artifact from the latest successful workflow run. CI runner results are repeatable evidence, but should not be presented as workstation measurements.
+GitHub Actions performs the same full-seed benchmark and explain capture in its `performance-evidence` job. Download the `searchhub-performance-evidence` artifact from the latest successful workflow run. The recorded run, results and query-plan summary are documented in [performance evidence](docs/performance-evidence.md). CI runner results are repeatable evidence, but should not be presented as workstation measurements.
 
 ## Review notes
 
