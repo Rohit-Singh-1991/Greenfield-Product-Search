@@ -1,64 +1,76 @@
 package com.rohit.searchhub.product;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Query;
 
-@ExtendWith(MockitoExtension.class)
+/** Exercises the Mongo query against the local or CI MongoDB service. */
+@SpringBootTest
 class MongoProductSearchRepositoryTest {
-    @Mock
+    @Autowired
+    private ProductSearchRepository repository;
+
+    @Autowired
     private MongoTemplate mongoTemplate;
 
-    @InjectMocks
-    private MongoProductSearchRepository repository;
+    @BeforeEach
+    void setUp() {
+        mongoTemplate.dropCollection(ProductDocument.class);
+        mongoTemplate.insertAll(List.of(
+                new ProductDocument("FIX-001", "Alpha Drill", "alpha drill", ProductCategory.TOOLS, 10000, true),
+                new ProductDocument("FIX-002", "Alpha Drill", "alpha drill", ProductCategory.TOOLS, 12000, true),
+                new ProductDocument("FIX-003", "Alpha Driver", "alpha driver", ProductCategory.TOOLS, 8500, true),
+                new ProductDocument("FIX-004", "Alpha Hidden", "alpha hidden", ProductCategory.TOOLS, 9000, false),
+                new ProductDocument("FIX-005", "A+B Adapter", "a+b adapter", ProductCategory.ELECTRONICS, 2500, true),
+                new ProductDocument("FIX-006", "AB Adapter", "ab adapter", ProductCategory.ELECTRONICS, 3000, true),
+                new ProductDocument("FIX-007", "Alpha Notebook", "alpha notebook", ProductCategory.OFFICE, 1500, true)
+        ));
+    }
 
-    @Test
-    void appliesActiveCategoryAndLiteralPrefixFiltersBeforePaging() {
-        when(mongoTemplate.count(any(Query.class), eq(ProductDocument.class))).thenReturn(25L);
-        when(mongoTemplate.find(any(Query.class), eq(ProductDocument.class))).thenReturn(List.of());
-
-        ProductSearchCriteria criteria = ProductSearchCriteria.create("A+B", "TOOLS", 2, 10);
-        ProductSearchRepository.SearchSlice result = repository.search(criteria);
-
-        ArgumentCaptor<Query> countQuery = ArgumentCaptor.forClass(Query.class);
-        ArgumentCaptor<Query> pageQuery = ArgumentCaptor.forClass(Query.class);
-        verify(mongoTemplate).count(countQuery.capture(), eq(ProductDocument.class));
-        verify(mongoTemplate).find(pageQuery.capture(), eq(ProductDocument.class));
-
-        String filter = countQuery.getValue().getQueryObject().toJson();
-        assertTrue(filter.contains("active"));
-        assertTrue(filter.contains("category"));
-        assertTrue(filter.contains("nameKey"));
-        assertTrue(filter.contains("A+B"));
-        assertEquals(20L, pageQuery.getValue().getSkip());
-        assertEquals(10, pageQuery.getValue().getLimit());
-        assertEquals(25L, result.total());
+    @AfterEach
+    void cleanUp() {
+        mongoTemplate.dropCollection(ProductDocument.class);
     }
 
     @Test
-    void returnsOnlyTheRequestedPageAndKeepsTheExactTotal() {
-        ProductDocument product = new ProductDocument("FIX-003", "Alpha Driver", "alpha driver",
-                ProductCategory.TOOLS, 8500, true);
-        when(mongoTemplate.count(any(Query.class), eq(ProductDocument.class))).thenReturn(3L);
-        when(mongoTemplate.find(any(Query.class), eq(ProductDocument.class))).thenReturn(List.of(product));
+    void filtersActiveProductsAndUsesStableTieBreaker() {
+        ProductSearchRepository.SearchSlice result = repository.search(
+                ProductSearchCriteria.create(" ALPHA ", "TOOLS", 0, 2));
+        assertEquals(3, result.total());
+        assertEquals(List.of("FIX-001", "FIX-002"),
+                result.products().stream().map(ProductDocument::getId).toList());
+    }
 
+    @Test
+    void treatsRegexCharactersAsLiteralPrefixText() {
+        ProductSearchRepository.SearchSlice result = repository.search(
+                ProductSearchCriteria.create(".*", null, 0, 20));
+        assertEquals(0, result.total());
+        assertEquals(List.of(), result.products());
+    }
+
+    @Test
+    void returnsOnlyTheRequestedPageAndKeepsExactTotal() {
         ProductSearchRepository.SearchSlice result = repository.search(
                 ProductSearchCriteria.create("alpha", "TOOLS", 1, 2));
+        assertEquals(3, result.total());
+        assertEquals(List.of("FIX-003"),
+                result.products().stream().map(ProductDocument::getId).toList());
+    }
 
-        assertEquals(3L, result.total());
-        assertEquals(List.of("FIX-003"), result.products().stream().map(ProductDocument::getId).toList());
+    @Test
+    void distinguishesRegexMetacharactersFromOrdinaryText() {
+        ProductSearchRepository.SearchSlice literal = repository.search(
+                ProductSearchCriteria.create("A+B", null, 0, 20));
+        ProductSearchRepository.SearchSlice ordinary = repository.search(
+                ProductSearchCriteria.create("AB", null, 0, 20));
+        assertEquals(List.of("FIX-005"), literal.products().stream().map(ProductDocument::getId).toList());
+        assertEquals(List.of("FIX-006"), ordinary.products().stream().map(ProductDocument::getId).toList());
     }
 }
