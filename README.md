@@ -143,7 +143,7 @@ cd backend
 mvn test
 ```
 
-Frontend:
+Frontend unit tests and production build:
 
 ```powershell
 cd frontend
@@ -152,7 +152,16 @@ npm test
 npm run build
 ```
 
-GitHub Actions runs backend tests, frontend tests and the frontend production build on pushes to the review branch and pull requests to main. Check the latest workflow result before treating a change as verified.
+Browser acceptance tests (Chromium):
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright suite covers search/filter/clear, mobile layout, server-page navigation, debounced rapid typing with stale-response protection, and empty/error states. API responses are stubbed in these browser tests so the UI journeys are deterministic; the backend MongoDB integration tests run separately.
+
+GitHub Actions runs backend tests, frontend unit tests/build, Playwright browser tests, and a full-seed performance-evidence job on pushes to the review branch and pull requests to main. Check the latest workflow result before treating a change as verified.
 
 ## Indexes and performance
 
