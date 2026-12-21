@@ -10,12 +10,9 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
-/**
- * Executes filtering, sorting, counting and pagination in MongoDB.
- */
+/** Builds the search predicate and lets MongoDB do the count and page work. */
 @Repository
 public class MongoProductSearchRepository implements ProductSearchRepository {
-
     private final MongoTemplate mongoTemplate;
 
     public MongoProductSearchRepository(MongoTemplate mongoTemplate) {
@@ -41,14 +38,12 @@ public class MongoProductSearchRepository implements ProductSearchRepository {
         conditions.add(Criteria.where("active").is(true));
 
         if (!criteria.prefix().isEmpty()) {
-            // Quote the prefix so input such as .* or A+B is treated literally.
-            String literalPrefix = "^" + Pattern.quote(criteria.prefix());
-            conditions.add(Criteria.where("nameKey").regex(literalPrefix));
+            // Quote the prefix: regex characters in user input must stay literal.
+            conditions.add(Criteria.where("nameKey").regex("^" + Pattern.quote(criteria.prefix())));
         }
         if (criteria.category() != null) {
-            conditions.add(Criteria.where("category").is(criteria.category()));
+            conditions.add(Criteria.where("category").is(criteria.category());
         }
-
         return new Query(new Criteria().andOperator(conditions.toArray(Criteria[]::new)));
     }
 }
