@@ -195,6 +195,10 @@ jobs:
           done
           cat source/artifacts/backend.log
           exit 1
+      - name: Run full-fixture API acceptance suite
+        run: |
+          node source/scripts/acceptance-check.mjs \
+            | tee source/artifacts/acceptance-check.log
       - name: Measure 60 broad searches after warm-up
         run: |
           BENCHMARK_OUTPUT=source/artifacts/search-benchmark.json \
@@ -212,6 +216,7 @@ jobs:
         with:
           name: searchhub-performance-evidence
           path: |
+            source/artifacts/acceptance-check.log
             source/artifacts/search-benchmark.json
             source/artifacts/mongodb-explain.json
             source/artifacts/backend.log
