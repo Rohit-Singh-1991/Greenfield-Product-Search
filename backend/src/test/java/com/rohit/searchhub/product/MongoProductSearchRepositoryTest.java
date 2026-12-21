@@ -9,6 +9,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 /**
@@ -16,6 +18,11 @@ import org.springframework.data.mongodb.core.MongoTemplate;
  */
 @SpringBootTest
 class MongoProductSearchRepositoryTest {
+
+    @DynamicPropertySource
+    static void mongoProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.data.mongodb.port", () -> 0);
+    }
 
     @Autowired
     private ProductSearchRepository repository;
