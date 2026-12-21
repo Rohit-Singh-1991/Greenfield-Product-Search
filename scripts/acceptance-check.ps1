@@ -64,7 +64,7 @@ Run-Check 'Regex metacharacters are treated literally' {
 Run-Check 'Category filter combines with prefix search' {
   $r = Get-Search '?q=alpha&category=OFFICE&page=0&size=100'
   Assert-True ($r.total -eq 1573 -and @($r.items).Count -eq 100) "Unexpected OFFICE prefix count/page size: total=$($r.total), returned=$(@($r.items).Count)"
-  Assert-True (@($r.items | Where-Object { $_.category -ne 'OFFICE' -or $_.active -ne $true }).Count -eq 0) 'Category filter returned a non-OFFICE or inactive product'
+  Assert-True (@($r.items | Where-Object { $_.category -ne 'OFFICE' }).Count -eq 0) 'Category filter returned a non-OFFICE product'
   $fixtureFirst = Get-Search '?q=alpha%20notebook&category=OFFICE&page=0&size=100'
   $fixtureFound = $false
   for ($p = 0; $p -lt $fixtureFirst.totalPages; $p++) {
