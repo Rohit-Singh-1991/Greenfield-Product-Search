@@ -6,21 +6,21 @@ Use this checklist after starting MongoDB, loading the optional sample data, and
 
 From the repository root:
 
-```bash
+```powershell
 docker compose up -d mongo
-mongosh "mongodb://localhost:27017/searchhub_catalog" scripts/seed-sample.js
+cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts\seed-sample.js"
 ```
 
 Terminal 1:
 
-```bash
+```powershell
 cd backend
 mvn spring-boot:run
 ```
 
 Terminal 2:
 
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
@@ -76,6 +76,8 @@ GET http://localhost:8080/api/products/search?q=alpha&page=3&size=2
 | category=FOOD | HTTP 400 |
 | q containing more than 80 characters | HTTP 400 |
 | page=-1 | HTTP 400 |
+| page=1001 | HTTP 400 |
+| size=abc | HTTP 400 |
 
 ## Browser checks
 
