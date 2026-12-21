@@ -1,9 +1,11 @@
-# Search performance evidence
+# Search performance and acceptance evidence
 
-## Recorded CI run
+## Final verified CI run
 
-- Workflow: [Verify — run 50896702091](https://github.com/Rohit-Singh-1991/Greenfield-Product-Search/actions/runs/50896702091)
-- Workflow artifact: `searchhub-performance-evidence`
+- Workflow: [Verify — run 50897109328](https://github.com/Rohit-Singh-1991/Greenfield-Product-Search/actions/runs/50897109328)
+- Workflow artifact: [searchhub-performance-evidence (artifact 17478538013)](https://github.com/Rohit-Singh-1991/Greenfield-Product-Search/actions/artifacts/17478538013)
+- Overall result: **4 of 4 CI jobs passed**
+- Full-fixture API acceptance: **9 passed, 0 failed**
 - Measured: 10 warm-up requests followed by 60 sequential broad searches
 - Dataset: 50,007 documents (50,000 generated + 7 deterministic fixtures)
 - MongoDB: 7.0.50
@@ -21,13 +23,31 @@ The benchmark ran on a GitHub-hosted Linux runner, not on the developer's workst
 
 | Metric | Measured |
 |---|---:|
-| p50 | 23.19 ms |
-| p95 | 27.25 ms |
-| Maximum | 28.07 ms |
+| p50 | 21.68 ms |
+| p95 | 24.32 ms |
+| Maximum | 30.06 ms |
 | Diagnostic p95 target | 200 ms |
 | Target result on this runner | Met |
 
 The 200 ms p95 value is a diagnostic target and is not a guarantee for different hardware, database settings or concurrent workloads. Do not describe these CI numbers as measurements from a developer workstation.
+
+## Full-fixture API acceptance
+
+The CI acceptance script `scripts/acceptance-check.mjs` ran against the live Spring Boot API backed by the full 50,007-document MongoDB seed:
+
+| Check | Result |
+|---|---|
+| Active Alpha Drill fixtures: exactly FIX-001 and FIX-002 | PASS |
+| Active Alpha Driver fixture: exactly FIX-003 | PASS |
+| Inactive Alpha fixture excluded | PASS |
+| Literal plus sign matches A+B only | PASS |
+| Regex metacharacters treated literally | PASS |
+| Category filter combined with prefix search | PASS |
+| Stable, distinct pages and exact totals | PASS |
+| Invalid page/size/category/query return HTTP 400 | PASS |
+| No-match response has zero total and zero pages | PASS |
+
+The uploaded artifact contains the complete `acceptance-check.log`, benchmark JSON and MongoDB explain JSON.
 
 ## Dataset and indexes
 
@@ -57,15 +77,17 @@ These explain results confirm that the tested query shapes use the intended inde
 
 ## Reproduction
 
-From the repository root, after loading the disposable 50,007-row assignment dataset and starting the API:
+From the repository root, against a disposable assignment database only, after loading the 50,007-row dataset and starting the API:
 
 ```powershell
-New-Item -ItemType Directory -Force .\artifacts | Out-Null
-$env:BENCHMARK_OUTPUT = "artifacts\search-benchmark.json"
-node .\scripts\benchmark-search.mjs
+node .\\scripts\\acceptance-check.mjs
+
+New-Item -ItemType Directory -Force .\\artifacts | Out-Null
+$env:BENCHMARK_OUTPUT = "artifacts\\search-benchmark.json"
+node .\\scripts\\benchmark-search.mjs
 Remove-Item Env:BENCHMARK_OUTPUT
 
-cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog --quiet < scripts\explain-search.mongosh.js > artifacts\mongodb-explain.json"
+cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog --quiet < scripts\\explain-search.mongosh.js > artifacts\\mongodb-explain.json"
 ```
 
-The explain script verifies the dataset counts before reporting plans. The full raw outputs are retained in the linked GitHub Actions artifact.
+The acceptance script validates the full fixture-specific contract. The explain script verifies dataset counts before reporting plans. The full raw outputs are retained in the linked GitHub Actions artifact.
