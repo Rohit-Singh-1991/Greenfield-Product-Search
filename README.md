@@ -30,7 +30,7 @@ GET /api/products/search?q=alpha&category=TOOLS&page=0&size=2
 |---|---:|---|
 | q | empty | Trimmed and lowercased with Locale.ROOT; literal prefix; max 80 characters |
 | category | empty | Exact enum: TOOLS, OFFICE or ELECTRONICS |
-| page | 0 | Zero-based, 0–1000 |
+| page | 0 | Zero-based, 0 or greater |
 | size | 20 | 1–100 |
 
 Only active products are returned. Sort order is `nameKey ASC, _id ASC`, giving a stable order when names repeat. MongoDB applies skip/limit, and total is counted before pagination.
@@ -102,7 +102,7 @@ The API expects the assignment's deterministic 50,007 product documents in the `
 5. Select TOOLS, OFFICE and ELECTRONICS and confirm category filtering.
 6. Confirm inactive sample records are never returned.
 7. Request page 0 and page 1 with size 2; verify stable name ordering and exact totals.
-8. Try page values below zero, above 1000, size 0 and size 101; each should return HTTP 400.
+8. Try a page below zero, size 0 and size 101; each should return HTTP 400. A large non-negative page should return an empty page with the exact total, not a validation error.
 9. Clear the search and category and confirm all active products are returned.
 10. Stop the API and verify the UI displays a readable request error.
 
