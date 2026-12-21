@@ -63,9 +63,10 @@ Run-Check 'Regex metacharacters are treated literally' {
 }
 Run-Check 'Category filter combines with prefix search' {
   $r = Get-Search '?q=alpha&category=OFFICE&page=0&size=100'
-  $ids = @($r.items | ForEach-Object { $_.id })
-  Assert-True ($r.total -gt 1 -and $ids -contains 'FIX-007') "Expected generated Alpha OFFICE rows plus FIX-007; total=$($r.total), first IDs=$($ids -join ',')"
-  Assert-True (@($r.items | Where-Object { $_.category -ne 'OFFICE' }).Count -eq 0) 'Category filter returned a non-OFFICE product'
+  Assert-True ($r.total -eq 1573 -and @($r.items).Count -eq 100) "Unexpected OFFICE prefix count/page size: total=$($r.total), returned=$(@($r.items).Count)"
+  Assert-True (@($r.items | Where-Object { $_.category -ne 'OFFICE' -or $_.active -ne $true }).Count -eq 0) 'Category filter returned a non-OFFICE or inactive product'
+  $fixture = Get-Search '?q=alpha%20notebook&category=OFFICE&page=0&size=100'
+  Assert-True (@($fixture.items | Where-Object { $_.id -eq 'FIX-007' }).Count -eq 1) 'FIX-007 was not found by its more-specific OFFICE prefix'
 }
 Run-Check 'Pagination returns stable, distinct pages with exact totals' {
   $pages = @()
