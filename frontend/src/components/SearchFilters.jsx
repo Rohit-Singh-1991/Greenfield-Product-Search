@@ -2,7 +2,7 @@ export default function SearchFilters({ query, category, onQueryChange, onCatego
   return (
     <div className="search-panel card border-0 shadow-sm">
       <div className="card-body p-3 p-md-4">
-        <div className="row g-3 align-items-end">
+        <div className="row g-3 align-items-start">
           <div className="col-12 col-md-7">
             <label htmlFor="product-query" className="form-label fw-semibold">Product name</label>
             <div className="input-group input-group-lg">
@@ -33,7 +33,7 @@ export default function SearchFilters({ query, category, onQueryChange, onCatego
               <option value="ELECTRONICS">Electronics</option>
             </select>
           </div>
-          <div className="col-12 col-md-2 d-grid">
+          <div className="col-12 col-md-2 d-grid filter-actions">
             <button type="button" className="btn btn-outline-secondary btn-lg" onClick={onClear}>
               Clear filters
             </button>
