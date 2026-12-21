@@ -35,13 +35,10 @@ class ProductSearchCriteriaTest {
         assertThrows(InvalidSearchException.class,
                 () -> ProductSearchCriteria.create("", null, -1, 20));
         assertThrows(InvalidSearchException.class,
+                () -> ProductSearchCriteria.create("", null, 1001, 20));
+        assertEquals(1000, ProductSearchCriteria.create("", null, 1000, 20).page());
+        assertThrows(InvalidSearchException.class,
                 () -> ProductSearchCriteria.create("", null, 0, 101));
-    }
-
-    @Test
-    void allowsPagesBeyondOneThousandForLargeCatalogs() {
-        ProductSearchCriteria criteria = ProductSearchCriteria.create("", null, 1001, 20);
-        assertEquals(1001, criteria.page());
     }
 
     @Test
