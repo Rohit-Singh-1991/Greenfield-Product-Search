@@ -98,6 +98,14 @@ await check('Category filter combines with prefix search', async () => {
     fixtureFound = resultPage.items.some(item => item.id === 'FIX-007');
   }
   assert(fixtureFound, 'FIX-007 was not found on any page of the OFFICE Alpha Notebook prefix');
+
+  const beyondLastPage = await search({
+    q: 'alpha notebook', category: 'OFFICE', page: first.totalPages, size: 100,
+  });
+  assert(beyondLastPage.items.length === 0
+    && beyondLastPage.total === first.total
+    && beyondLastPage.totalPages === first.totalPages,
+  'A valid page beyond the last page must be empty and preserve exact totals');
 });
 
 await check('Pagination returns stable, distinct pages with exact totals', async () => {
