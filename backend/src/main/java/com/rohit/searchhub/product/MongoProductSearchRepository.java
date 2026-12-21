@@ -38,11 +38,12 @@ public class MongoProductSearchRepository implements ProductSearchRepository {
         conditions.add(Criteria.where("active").is(true));
 
         if (!criteria.prefix().isEmpty()) {
-            // Quote the prefix: regex characters in user input must stay literal.
-            conditions.add(Criteria.where("nameKey").regex("^" + Pattern.quote(criteria.prefix())));
+            // Escape regex metacharacters but retain a simple anchored prefix for Mongo index use.
+            String literalPrefix = "^" + Pattern.quote(criteria.prefix());
+            conditions.add(Criteria.where("nameKey").regex(literalPrefix));
         }
         if (criteria.category() != null) {
-            conditions.add(Criteria.where("category").is(criteria.category()));
+            conditions.add(Criteria.where("category").is(criteria.category().name()));
         }
         return new Query(new Criteria().andOperator(conditions.toArray(Criteria[]::new)));
     }
