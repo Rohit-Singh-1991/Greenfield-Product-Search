@@ -73,6 +73,8 @@ Run-Check 'Category filter combines with prefix search' {
     if (@($fixturePage.items | Where-Object { $_.id -eq 'FIX-007' }).Count -gt 0) { $fixtureFound = $true; break }
   }
   Assert-True $fixtureFound 'FIX-007 was not found on any page of its more-specific OFFICE prefix'
+  $beyondLastPage = Get-Search "?q=alpha%20notebook&category=OFFICE&page=$($fixtureFirst.totalPages)&size=100"
+  Assert-True (@($beyondLastPage.items).Count -eq 0 -and $beyondLastPage.total -eq $fixtureFirst.total -and $beyondLastPage.totalPages -eq $fixtureFirst.totalPages) 'Valid page beyond the last page must be empty and preserve exact totals'
 }
 Run-Check 'Pagination returns stable, distinct pages with exact totals' {
   $pages = @()
