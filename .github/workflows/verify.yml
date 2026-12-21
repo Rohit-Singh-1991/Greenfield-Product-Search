@@ -23,8 +23,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      # The repository uses Git's SHA-256 object format. Downloading the source
-      # archive avoids older checkout actions initializing a SHA-1 worktree.
       - name: Download source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,6 +66,9 @@ jobs:
       - name: Install dependencies
         working-directory: source/frontend
         run: npm install
+      - name: Audit dependencies
+        working-directory: source/frontend
+        run: npm audit --audit-level=low
       - name: Run frontend tests
         working-directory: source/frontend
         run: npm test
@@ -77,6 +78,16 @@ jobs:
 
   frontend-e2e:
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Download source
         env:
@@ -89,16 +100,43 @@ jobs:
             --header "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$SOURCE_REF" \
             | tar -xz --strip-components=1 -C source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: source/backend/pom.xml
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install dependencies
+      - name: Seed isolated MongoDB integration data
+        run: |
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE/source:/workspace" mongo:7 \
+            mongosh "mongodb://127.0.0.1:27017/searchhub_e2e" --quiet \
+            --file /workspace/scripts/seed-sample.js
+      - name: Start Spring Boot API
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/searchhub_e2e
+        run: |
+          nohup mvn --batch-mode -f source/backend/pom.xml spring-boot:run \
+            > source/backend-e2e.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/api/products/search \
+              > /tmp/search-e2e-response.json; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat source/backend-e2e.log
+          exit 1
+      - name: Install frontend dependencies
         working-directory: source/frontend
         run: npm install
       - name: Install Chromium
         working-directory: source/frontend
         run: npx playwright install --with-deps chromium
-      - name: Run browser tests
+      - name: Run browser and real API integration tests
         working-directory: source/frontend
         run: npm run test:e2e
 
@@ -176,5 +214,7 @@ jobs:
           path: |
             source/artifacts/search-benchmark.json
             source/artifacts/mongodb-explain.json
+            source/artifacts/backend.log
+            source/backend-e2e.log
           if-no-files-found: warn
           retention-days: 30
