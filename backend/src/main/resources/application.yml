@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: catalog-api
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/searchhub_catalog}
+      auto-index-creation: true
+
+server:
+  port: ${PORT:8080}
+
+app:
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
