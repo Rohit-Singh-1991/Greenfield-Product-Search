@@ -181,13 +181,20 @@ The product document declares compound indexes for the supported query shapes:
 - `active, nameKey, _id` for broad and name-prefix queries.
 - `active, category, nameKey, _id` when category is present.
 
-Run MongoDB `explain("executionStats")` on the full dataset and record the machine (CPU/RAM/OS), MongoDB version, seed count, p50, p95, max latency, and keys/documents examined. The optional `scripts/benchmark-search.mjs` sends 10 warm-up requests followed by 60 measured broad searches by default. It reports latency only; pair it with MongoDB explain evidence and hardware details. The <=200 ms p95 target is diagnostic, not hardware-independent.
-
-Run the benchmark from the repository root after starting the API and loading the full dataset:
+The `scripts/benchmark-search.mjs` runner sends 10 warm-up requests followed by 60 measured broad searches, and records p50/p95/max latency plus host CPU, RAM and OS details. After loading the full 50,007-row seed and starting the API, capture both reports:
 
 ```powershell
+New-Item -ItemType Directory -Force .\artifacts | Out-Null
+$env:BENCHMARK_OUTPUT = "artifacts\search-benchmark.json"
 node .\scripts\benchmark-search.mjs
+Remove-Item Env:BENCHMARK_OUTPUT
+
+cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog --quiet < scripts\explain-search.mongosh.js > artifacts\mongodb-explain.json"
 ```
+
+The explain script verifies the exact seed count and records MongoDB version, available indexes, winning plans, keys/documents examined and execution times for broad, literal-prefix and category-prefix queries. The current search plans use the declared compound indexes. The <=200 ms p95 target is diagnostic, not hardware-independent.
+
+GitHub Actions performs the same full-seed benchmark and explain capture in its `performance-evidence` job. Download the `searchhub-performance-evidence` artifact from the latest successful workflow run. CI runner results are repeatable evidence, but should not be presented as workstation measurements.
 
 ## Review notes
 
