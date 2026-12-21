@@ -73,4 +73,23 @@ class MongoProductSearchRepositoryTest {
         assertEquals(List.of("FIX-005"), literal.products().stream().map(ProductDocument::getId).toList());
         assertEquals(List.of("FIX-006"), ordinary.products().stream().map(ProductDocument::getId).toList());
     }
+
+    @Test
+    void returnsEmptyPageBeyondLastPageAndKeepsExactTotal() {
+        ProductSearchRepository.SearchSlice result = repository.search(
+                ProductSearchCriteria.create("alpha", "TOOLS", 2, 2));
+
+        assertEquals(3, result.total());
+        assertEquals(List.of(), result.products());
+    }
+
+    @Test
+    void combinesOfficeCategoryWithNamePrefix() {
+        ProductSearchRepository.SearchSlice result = repository.search(
+                ProductSearchCriteria.create("alpha", "OFFICE", 0, 20));
+
+        assertEquals(1, result.total());
+        assertEquals(List.of("FIX-007"),
+                result.products().stream().map(ProductDocument::getId).toList());
+    }
 }
