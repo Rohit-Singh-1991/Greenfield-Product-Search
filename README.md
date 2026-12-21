@@ -135,7 +135,7 @@ Check index selection with MongoDB `explain("executionStats")` using the full fi
 
 ## Understanding the code
 
-If you are more familiar with Java than React, start with [the simple code walkthrough](docs/simple-code-walkthrough.md). It explains the request flow, maps React terms to familiar Java concepts, and includes a short explanation you can use in a code review.
+If you are more familiar with Java than React, start with [the simple code walkthrough](docs/simple-code-walkthrough.md). It explains the request flow, maps React terms to familiar Java concepts, and includes a short explanation you can use in a code review. Use the [manual testing checklist](docs/manual-testing-checklist.md) to verify the sample catalog in the browser and through the API.
 
 ## Implementation notes
 
