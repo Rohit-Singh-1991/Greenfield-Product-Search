@@ -11,7 +11,6 @@ class ProductSearchCriteriaTest {
     @Test
     void trimsAndNormalizesSearchText() {
         ProductSearchCriteria criteria = ProductSearchCriteria.create("  ALPHA  ", "TOOLS", null, null);
-
         assertEquals("alpha", criteria.prefix());
         assertEquals(ProductCategory.TOOLS, criteria.category());
         assertEquals(0, criteria.page());
@@ -21,7 +20,6 @@ class ProductSearchCriteriaTest {
     @Test
     void blankQueryAndCategoryMeanAllActiveProducts() {
         ProductSearchCriteria criteria = ProductSearchCriteria.create("  ", " ", null, null);
-
         assertEquals("", criteria.prefix());
         assertNull(criteria.category());
     }
