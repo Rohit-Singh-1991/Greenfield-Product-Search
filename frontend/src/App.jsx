@@ -36,8 +36,8 @@ export default function App() {
             <p className="text-secondary mb-0">Find the right item across the catalog.</p>
           </div>
           <div className="catalog-meta">
-            <span className="meta-label">CATALOG SEARCH</span>
-            <span className="meta-value">50,007 records</span>
+            <span className="meta-label">PRODUCT SEARCH</span>
+            <span className="meta-value">Live catalog</span>
           </div>
         </header>
 
