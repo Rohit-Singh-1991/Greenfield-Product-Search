@@ -152,6 +152,14 @@ npm test
 npm run build
 ```
 
+Full-fixture API acceptance (run after loading the 50,007-row seed and starting Spring Boot on port 8080):
+
+```powershell
+node .\\scripts\\acceptance-check.mjs
+```
+
+The script reports nine deterministic checks and exits non-zero if any check fails. It verifies fixture identity, active-only filtering, literal matching, category filtering, stable pagination, invalid-input responses and empty-result metadata. The CI run performs this check against a fresh, isolated MongoDB database.
+
 Browser acceptance tests (Chromium) require MongoDB, the sample data and the Spring Boot API to be running. Start these in separate terminals first:
 
 ```powershell
