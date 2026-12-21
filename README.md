@@ -133,6 +133,10 @@ The product document declares compound indexes for the two supported query shape
 
 Check index selection with MongoDB `explain("executionStats")` using the full fixture dataset. Record actual hardware, seed size, p50, p95, max latency, and keys/documents examined. No benchmark result is claimed by this README because it must come from a real run.
 
+## Understanding the code
+
+If you are more familiar with Java than React, start with [the simple code walkthrough](docs/simple-code-walkthrough.md). It explains the request flow, maps React terms to familiar Java concepts, and includes a short explanation you can use in a code review.
+
 ## Implementation notes
 
 - Search input is normalized using Locale.ROOT; the stored normalized `nameKey` is used for prefix matching.
