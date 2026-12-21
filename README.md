@@ -2,7 +2,7 @@
 
 A full-stack catalog search application using React, Bootstrap, Java 21, Spring Boot and MongoDB.
 
-The scope is limited to product search. Login, administration and deployment are intentionally excluded.
+**Agreed scope:** product search only. Login/authentication, admin visibility management and cloud deployment are intentionally excluded. This local review application should not be exposed publicly without appropriate access controls.
 
 ## Architecture
 
@@ -18,7 +18,89 @@ Spring Boot REST API
 MongoDB (products collection)
 ```
 
-The controller handles HTTP parameters, the service validates the search criteria and creates response metadata, and the repository performs filtering, exact counting, sorting and pagination in MongoDB.
+The controller handles HTTP parameters, the service validates criteria and builds response metadata, and the repository performs filtering, exact counting, sorting and pagination in MongoDB.
+
+## Private repository access for a reviewer
+
+The repository may remain private. A reviewer needs their own GitHub account and must be invited before cloning:
+
+1. Open repository **Settings → Collaborators** (or **Collaborators and teams**) and invite the client's GitHub username or email.
+2. The client accepts the invitation while signed in to GitHub.
+3. They clone with HTTPS or SSH. HTTPS authentication is handled by Git Credential Manager/browser sign-in or an approved token; SSH requires their public key to be added to their GitHub account.
+4. Never share your GitHub password or put a token in the clone URL or README.
+
+Clone the review branch:
+
+```bash
+git clone --branch feature/product-search --single-branch https://github.com/Rohit-Singh-1991/Greenfield-Product-Search.git
+cd Greenfield-Product-Search
+```
+
+If client GitHub access is not possible, send an approved source ZIP or transfer the repository to a client-owned GitHub organization. Do not make a private repository public just to avoid access setup.
+
+## Prerequisites
+
+- Java 21
+- Maven 3.9+
+- Node.js 20+
+- Docker Desktop with Docker Compose v2
+
+## Run locally
+
+From the repository root, start MongoDB:
+
+```bash
+docker compose up -d mongo
+```
+
+### Full assignment dataset (recommended for acceptance checks)
+
+**Destructive:** `scripts/seed-local-50000.js` replaces all documents in the local `searchhub_catalog.products` collection. Run it only against a disposable assignment database.
+
+```bash
+docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts/seed-local-50000.js
+```
+
+Verify the result is exactly 50,007 documents, including 50,000 generated rows and seven `FIX-*` fixtures:
+
+```bash
+docker exec searchhub-mongo mongosh searchhub_catalog --eval 'printjson({total:db.products.countDocuments(),generated:db.products.countDocuments({_id:/^LOAD-/}),fixtures:db.products.countDocuments({_id:/^FIX-/})})'
+```
+
+Expected: `total: 50007`, `generated: 50000`, `fixtures: 7`.
+
+### Optional small smoke-test dataset
+
+For a quick UI check, run:
+
+```bash
+mongosh "mongodb://localhost:27017/searchhub_catalog" scripts/seed-sample.js
+```
+
+These SAMPLE rows are not the assignment fixtures and must not be used as evidence for the 50,007-document acceptance or performance checks.
+
+### Start the backend
+
+In a new terminal:
+
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+API base URL: http://localhost:8080
+
+### Start the frontend
+
+In another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Vite proxies relative `/api` requests to Spring Boot on port 8080. Keep MongoDB and the backend running while using the frontend.
 
 ## API
 
@@ -28,83 +110,12 @@ GET /api/products/search?q=alpha&category=TOOLS&page=0&size=2
 
 | Parameter | Default | Rules |
 |---|---:|---|
-| q | empty | Trimmed and lowercased with Locale.ROOT; literal prefix; max 80 characters |
+| q | empty | Trimmed and lowercased with Locale.ROOT; literal prefix; max 80 characters after trim |
 | category | empty | Exact enum: TOOLS, OFFICE or ELECTRONICS |
-| page | 0 | Zero-based, 0 or greater |
-| size | 20 | 1–100 |
+| page | 0 | Zero-based integer, 0–1000 |
+| size | 20 | Integer 1–100 |
 
-Only active products are returned. Sort order is `nameKey ASC, _id ASC`, giving a stable order when names repeat. MongoDB applies skip/limit, and total is counted before pagination.
-
-Example response:
-
-```json
-{
-  "items": [
-    { "id": "FIX-001", "name": "Alpha Drill", "category": "TOOLS", "priceCents": 10000 }
-  ],
-  "page": 0,
-  "size": 2,
-  "total": 3,
-  "totalPages": 2
-}
-```
-
-Invalid parameters return HTTP 400 with a JSON error message.
-
-## Prerequisites
-
-- Java 21
-- Maven 3.9+
-- Node.js 20+
-- Docker Compose (or MongoDB 7 running locally)
-
-## Run locally
-
-Start MongoDB:
-
-```bash
-docker compose up -d mongo
-```
-
-For a quick local smoke test, load the small deterministic sample catalog:
-
-```bash
-mongosh "mongodb://localhost:27017/searchhub_catalog" scripts/seed-sample.js
-```
-
-This sample is only for manual UI/API checks. The assignment's 50,007-record fixture is not stored in this repository; use the supplied fixture for acceptance and performance checks when it is available.
-
-Start the API:
-
-```bash
-cd backend
-mvn spring-boot:run
-```
-
-Start the UI in another terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Open the Vite URL (normally http://localhost:5173). Vite proxies API calls to Spring Boot on port 8080.
-
-For exact assignment acceptance and performance checks, import the supplied deterministic 50,007-product fixture into the `products` collection of `searchhub_catalog`. The application does not generate substitute fixture data. The small sample script above is sufficient for the manual smoke-test checklist.
-
-## Manual test checklist
-
-1. Start MongoDB and load the sample script above.
-2. Start the API and confirm `GET /api/products/search` returns active products.
-3. Search for `alpha` and confirm matching names begin with the prefix, regardless of input case.
-4. Search for `A+B` and `.*`; each must be treated as literal text, not as regex syntax.
-5. Select TOOLS, OFFICE and ELECTRONICS and confirm category filtering.
-6. Confirm inactive sample records are never returned.
-7. Request page 0 and page 1 with size 2; verify stable name ordering and exact totals.
-8. Try a page below zero, size 0 and size 101; each should return HTTP 400. A large non-negative page should return an empty page with the exact total, not a validation error.
-9. Clear the search and category and confirm all active products are returned.
-10. Stop the API and verify the UI displays a readable request error.
+Only active products are returned. Sort order is `nameKey ASC, _id ASC`, giving a stable order when names repeat. MongoDB applies skip/limit, and total is counted before pagination. Response items contain only public product fields. Invalid parameters return HTTP 400 with a JSON error message.
 
 ## Tests
 
@@ -124,27 +135,26 @@ npm test
 npm run build
 ```
 
+GitHub Actions runs these backend and frontend checks on pushes to the review branch and pull requests to main. Check the latest workflow result before treating a change as verified.
+
 ## Indexes and performance
 
-The product document declares compound indexes for the two supported query shapes:
+The product document declares compound indexes for the supported query shapes:
 
 - `active, nameKey, _id` for broad and name-prefix queries.
-- `active, category, nameKey, _id` when a category filter is present.
+- `active, category, nameKey, _id` when category is present.
 
-Check index selection with MongoDB `explain("executionStats")` using the full fixture dataset. Record actual hardware, seed size, p50, p95, max latency, and keys/documents examined. No benchmark result is claimed by this README because it must come from a real run.
+Run MongoDB `explain("executionStats")` on the full dataset and record the machine (CPU/RAM/OS), MongoDB version, seed count, p50, p95, max latency, and keys/documents examined. The optional `scripts/benchmark-search.mjs` sends 10 warm-up requests followed by 60 measured broad searches by default. It reports latency only; pair it with MongoDB explain evidence and hardware details. The <=200 ms p95 target is diagnostic, not hardware-independent.
 
-## Understanding the code
+## Review notes
 
-If you are more familiar with Java than React, start with [the simple code walkthrough](docs/simple-code-walkthrough.md). It explains the request flow, maps React terms to familiar Java concepts, and includes a short explanation you can use in a code review. Use the [manual testing checklist](docs/manual-testing-checklist.md) to verify the sample catalog in the browser and through the API.
-
-## Implementation notes
-
-- Search input is normalized using Locale.ROOT; the stored normalized `nameKey` is used for prefix matching.
-- Regex metacharacters in the input are escaped so values such as `.*` and `A+B` are treated literally.
-- Exact count is retained because it is part of the required response contract.
-- The UI debounces typing by 300 ms and aborts obsolete requests.
-- Prices are stored in integer cents and formatted as USD in the browser.
+- Search text is normalized with Locale.ROOT, and literal regex characters are escaped.
+- MongoDB does the filter, exact count, sort, skip and limit; the application does not fetch all products for in-memory filtering.
+- UI input debounce is 300 ms. Obsolete requests are aborted and stale results ignored.
+- Prices are stored in integer cents and displayed as USD.
+- Login, admin portal and deployment are excluded by agreed scope; this is not a production-secured public service.
+- Read [the code walkthrough](docs/simple-code-walkthrough.md), [architecture decisions](docs/architecture-decisions.md), and [manual testing checklist](docs/manual-testing-checklist.md).
 
 ## AI assistance and verification
 
-AI assistance was used to help draft project structure and test cases. Review the implementation and run the commands above locally before submission. Record the actual versions and outputs from the machine used for verification. Do not report a test or performance result unless it was run and observed.
+AI assistance was used during implementation. The code, tests and decisions should be reviewed and explained by the submitting engineer. Do not claim a local/manual/performance test unless its result was actually observed; use the CI run and recorded benchmark output as evidence.
