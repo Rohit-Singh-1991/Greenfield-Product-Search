@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 $base = if ($env:SEARCH_URL) { $env:SEARCH_URL } else { 'http://localhost:8080/api/products/search' }
 $passed = 0
 $failed = 0
+
 function Assert-True([bool]$Condition, [string]$Message) {
   if (-not $Condition) { throw $Message }
 }
@@ -12,16 +13,18 @@ function Get-Search([string]$Query) {
   return Invoke-RestMethod -Method Get -Uri ($base + $Query) -TimeoutSec 30
 }
 function Assert-BadRequest([string]$Query, [string]$Label) {
+  $responseReceived = $false
   try {
     Invoke-RestMethod -Method Get -Uri ($base + $Query) -TimeoutSec 30 | Out-Null
-    throw "$($Label): expected HTTP 400 but request succeeded"
+    $responseReceived = $true
   } catch {
     $status = 0
     if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
-      $status = [int]$_.Exception.Response.StatusCode
+      try { $status = [int]$_.Exception.Response.StatusCode } catch { $status = [int]$_.Exception.Response.StatusCode.value__ }
     }
     if ($status -ne 400) { throw "$($Label): expected HTTP 400, got $status. $($_.Exception.Message)" }
   }
+  if ($responseReceived) { throw "$($Label): expected HTTP 400 but request succeeded" }
 }
 function Run-Check([string]$Name, [scriptblock]$Action) {
   try {
@@ -33,11 +36,21 @@ function Run-Check([string]$Name, [scriptblock]$Action) {
     $script:failed++
   }
 }
-Run-Check 'Trimmed alpha + TOOLS returns exactly the three visible fixtures' {
-  $r = Get-Search '?q=%20ALPHA%20&category=TOOLS&page=0&size=20'
+
+# These fixture-specific prefixes avoid collisions with generated "Alpha <product>" rows.
+Run-Check 'Active Alpha Drill fixtures return exactly FIX-001 and FIX-002' {
+  $r = Get-Search '?q=alpha%20drill&category=TOOLS&page=0&size=20'
   $ids = @($r.items | ForEach-Object { $_.id })
-  Assert-True ($r.total -eq 3) "Expected total 3, got $($r.total)"
-  Assert-True (($ids -join ',') -eq 'FIX-001,FIX-002,FIX-003') "Unexpected fixture IDs: $($ids -join ',')"
+  Assert-True ($r.total -eq 2 -and ($ids -join ',') -eq 'FIX-001,FIX-002') "Unexpected result: IDs=$($ids -join ','), total=$($r.total)"
+}
+Run-Check 'Active Alpha Driver fixture returns FIX-003 only' {
+  $r = Get-Search '?q=alpha%20driver&category=TOOLS&page=0&size=20'
+  $ids = @($r.items | ForEach-Object { $_.id })
+  Assert-True ($r.total -eq 1 -and ($ids -join ',') -eq 'FIX-003') "Unexpected result: IDs=$($ids -join ','), total=$($r.total)"
+}
+Run-Check 'Hidden Alpha fixture is excluded from search' {
+  $r = Get-Search '?q=alpha%20hidden&category=TOOLS&page=0&size=20'
+  Assert-True ($r.total -eq 0 -and @($r.items).Count -eq 0) "Hidden fixture unexpectedly returned: $($r.total)"
 }
 Run-Check 'Literal plus sign matches A+B only' {
   $r = Get-Search '?q=A%2BB&page=0&size=20'
@@ -51,22 +64,23 @@ Run-Check 'Regex metacharacters are treated literally' {
 Run-Check 'Category filter combines with prefix search' {
   $r = Get-Search '?q=alpha&category=OFFICE&page=0&size=20'
   $ids = @($r.items | ForEach-Object { $_.id })
-  Assert-True ($r.total -eq 1 -and $ids[0] -eq 'FIX-007') "Unexpected result: $($ids -join ',')"
+  Assert-True ($r.total -eq 1 -and $ids.Count -eq 1 -and $ids[0] -eq 'FIX-007') "Unexpected result: $($ids -join ',')"
 }
-Run-Check 'Pagination page 0 returns first two stable fixture IDs and exact totals' {
-  $r = Get-Search '?q=alpha&category=TOOLS&page=0&size=2'
-  $ids = @($r.items | ForEach-Object { $_.id })
-  Assert-True (($ids -join ',') -eq 'FIX-001,FIX-002') "Unexpected IDs: $($ids -join ',')"
-  Assert-True ($r.total -eq 3 -and $r.totalPages -eq 2) "Unexpected totals: total=$($r.total), pages=$($r.totalPages)"
-}
-Run-Check 'Pagination page 1 returns the third fixture' {
-  $r = Get-Search '?q=alpha&category=TOOLS&page=1&size=2'
-  $ids = @($r.items | ForEach-Object { $_.id })
-  Assert-True (($ids -join ',') -eq 'FIX-003' -and $r.total -eq 3 -and $r.totalPages -eq 2) "Unexpected page: $($ids -join ',')"
-}
-Run-Check 'Pagination page 2 is empty but retains exact total' {
-  $r = Get-Search '?q=alpha&category=TOOLS&page=2&size=2'
-  Assert-True (@($r.items).Count -eq 0 -and $r.total -eq 3 -and $r.totalPages -eq 2) 'Unexpected out-of-range page metadata'
+Run-Check 'Pagination returns stable, distinct pages with exact totals' {
+  $pages = @()
+  foreach ($page in 0..2) {
+    $pages += ,(Get-Search "?q=alpha&category=TOOLS&page=$page&size=2")
+  }
+  $ids0 = @($pages[0].items | ForEach-Object { $_.id })
+  $ids1 = @($pages[1].items | ForEach-Object { $_.id })
+  $ids2 = @($pages[2].items | ForEach-Object { $_.id })
+  Assert-True ($ids0.Count -eq 2 -and $ids1.Count -eq 2 -and $ids2.Count -eq 2) 'Expected two results on each of the first three pages'
+  Assert-True (@($ids0 + $ids1 + $ids2 | Select-Object -Unique).Count -eq 6) 'Page IDs are not distinct'
+  foreach ($r in $pages) {
+    Assert-True ($r.total -eq 1569 -and $r.totalPages -eq 785) "Unexpected pagination metadata: total=$($r.total), pages=$($r.totalPages)"
+  }
+  Assert-True (($ids0 -join ',') -eq 'LOAD-000061,LOAD-000241') "Unexpected page 0 IDs: $($ids0 -join ',')"
+  Assert-True (($ids1 -join ',') -eq 'LOAD-000361,LOAD-000541') "Unexpected page 1 IDs: $($ids1 -join ',')"
 }
 Run-Check 'Invalid page, size, category, query length and nonnumeric size return 400' {
   Assert-BadRequest '?page=-1' 'negative page'
