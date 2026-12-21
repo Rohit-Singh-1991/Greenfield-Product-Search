@@ -94,15 +94,30 @@ These tests use the small sample dataset only. They verify the search behavior a
 
 ## Automated browser checks
 
-Run these from `frontend` after installing dependencies and Chromium:
+The live browser tests require MongoDB with the sample data and the Spring Boot API running. From the repository root:
 
 ```powershell
+docker compose up -d mongo
+cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts\seed-sample.js"
+```
+
+Start the backend in a separate terminal:
+
+```powershell
+cd backend
+mvn spring-boot:run
+```
+
+Then run the browser suite from another terminal:
+
+```powershell
+cd frontend
 npm install
 npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser suite covers search/filter/clear, mobile width, pagination, fast successive input changes with an intentionally delayed older response, no-result state and visible API errors. It uses deterministic API route stubs for the UI scenarios; MongoDB integration is tested by the backend suite.
+Playwright starts Vite itself on port 4173. The suite combines deterministic route-stub tests for mobile layout, pagination, rapid typing/stale responses, empty results and API errors with live Spring Boot/MongoDB journeys for active-only search, category filtering, literal metacharacters, pagination and invalid HTTP parameters.
 
 ## Full-dataset performance evidence
 
