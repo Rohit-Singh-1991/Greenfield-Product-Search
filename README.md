@@ -91,7 +91,7 @@ npm run dev
 
 Open the Vite URL (normally http://localhost:5173). Vite proxies API calls to Spring Boot on port 8080.
 
-The API expects the assignment's deterministic 50,007 product documents in the `products` collection of `searchhub_catalog`. Load the provided clean fixture data into this local database before checking the fixture examples. An empty database correctly returns an empty result; the application does not generate substitute product data.
+For exact assignment acceptance and performance checks, import the supplied deterministic 50,007-product fixture into the `products` collection of `searchhub_catalog`. The application does not generate substitute fixture data. The small sample script above is sufficient for the manual smoke-test checklist.
 
 ## Manual test checklist
 
