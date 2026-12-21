@@ -4,10 +4,16 @@ import java.util.Locale;
 
 /** Holds normalized and validated values used to build a catalog query. */
 public record ProductSearchCriteria(String prefix, ProductCategory category, int page, int size) {
+    public static final int MIN_PAGE = 0;
+    public static final int MAX_PAGE = 1000;
+    public static final int MIN_SIZE = 1;
+    public static final int MAX_SIZE = 100;
+    public static final int MAX_QUERY_LENGTH = 80;
+
     public static ProductSearchCriteria create(String query, String category, Integer page, Integer size) {
         String normalized = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        if (normalized.length() > 80) {
-            throw new InvalidSearchException("Search text must not exceed 80 characters.");
+        if (normalized.length() > MAX_QUERY_LENGTH) {
+            throw new InvalidSearchException("Search text must not exceed " + MAX_QUERY_LENGTH + " characters.");
         }
 
         ProductCategory parsedCategory = null;
@@ -19,13 +25,15 @@ public record ProductSearchCriteria(String prefix, ProductCategory category, int
             }
         }
 
-        int requestedPage = page == null ? 0 : page;
+        int requestedPage = page == null ? MIN_PAGE : page;
         int requestedSize = size == null ? 20 : size;
-        if (requestedPage < 0 || requestedPage > 1000) {
-            throw new InvalidSearchException("Page must be between 0 and 1000.");
+        if (requestedPage < MIN_PAGE || requestedPage > MAX_PAGE) {
+            throw new InvalidSearchException(
+                    "Page must be between " + MIN_PAGE + " and " + MAX_PAGE + ".");
         }
-        if (requestedSize < 1 || requestedSize > 100) {
-            throw new InvalidSearchException("Size must be between 1 and 100.");
+        if (requestedSize < MIN_SIZE || requestedSize > MAX_SIZE) {
+            throw new InvalidSearchException(
+                    "Size must be between " + MIN_SIZE + " and " + MAX_SIZE + ".");
         }
         return new ProductSearchCriteria(normalized, parsedCategory, requestedPage, requestedSize);
     }
