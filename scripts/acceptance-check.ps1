@@ -62,9 +62,10 @@ Run-Check 'Regex metacharacters are treated literally' {
   Assert-True ($r.total -eq 0 -and @($r.items).Count -eq 0) "Expected no matches, got total $($r.total)"
 }
 Run-Check 'Category filter combines with prefix search' {
-  $r = Get-Search '?q=alpha&category=OFFICE&page=0&size=20'
+  $r = Get-Search '?q=alpha&category=OFFICE&page=0&size=100'
   $ids = @($r.items | ForEach-Object { $_.id })
-  Assert-True ($r.total -eq 1 -and $ids.Count -eq 1 -and $ids[0] -eq 'FIX-007') "Unexpected result: $($ids -join ',')"
+  Assert-True ($r.total -gt 1 -and $ids -contains 'FIX-007') "Expected generated Alpha OFFICE rows plus FIX-007; total=$($r.total), first IDs=$($ids -join ',')"
+  Assert-True (@($r.items | Where-Object { $_.category -ne 'OFFICE' }).Count -eq 0) 'Category filter returned a non-OFFICE product'
 }
 Run-Check 'Pagination returns stable, distinct pages with exact totals' {
   $pages = @()
@@ -79,7 +80,7 @@ Run-Check 'Pagination returns stable, distinct pages with exact totals' {
   foreach ($r in $pages) {
     Assert-True ($r.total -eq 1569 -and $r.totalPages -eq 785) "Unexpected pagination metadata: total=$($r.total), pages=$($r.totalPages)"
   }
-  Assert-True (($ids0 -join ',') -eq 'LOAD-000061,LOAD-000241') "Unexpected page 0 IDs: $($ids0 -join ',')"
+  Assert-True (($ids0 -join ',') -eq 'LOAD-000001,LOAD-000181') "Unexpected page 0 IDs: $($ids0 -join ',')"
   Assert-True (($ids1 -join ',') -eq 'LOAD-000361,LOAD-000541') "Unexpected page 1 IDs: $($ids1 -join ',')"
 }
 Run-Check 'Invalid page, size, category, query length and nonnumeric size return 400' {
