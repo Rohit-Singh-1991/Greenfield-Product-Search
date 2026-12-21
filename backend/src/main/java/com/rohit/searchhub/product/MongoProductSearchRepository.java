@@ -42,7 +42,7 @@ public class MongoProductSearchRepository implements ProductSearchRepository {
             conditions.add(Criteria.where("nameKey").regex("^" + Pattern.quote(criteria.prefix())));
         }
         if (criteria.category() != null) {
-            conditions.add(Criteria.where("category").is(criteria.category());
+            conditions.add(Criteria.where("category").is(criteria.category()));
         }
         return new Query(new Criteria().andOperator(conditions.toArray(Criteria[]::new)));
     }
