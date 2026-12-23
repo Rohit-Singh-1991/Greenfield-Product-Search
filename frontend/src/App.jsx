@@ -30,11 +30,11 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <div className="container py-4 py-lg-5">
+      <div className="container py-4">
         <header className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
           <div>
             <div className="brand-mark mb-2"><span className="brand-dot" /> SEARCHHUB</div>
-            <h1 className="display-6 fw-semibold mb-1">Product catalog</h1>
+            <h1 className="h2 fw-semibold mb-1">Product catalog</h1>
             <p className="text-secondary mb-0">Find the right item across the catalog.</p>
           </div>
           <div className="catalog-meta">
