@@ -2,10 +2,10 @@ export default function SearchFilters({ query, category, onQueryChange, onCatego
   return (
     <div className="search-panel card border-0 shadow-sm">
       <div className="card-body p-3 p-md-4">
-        <div className="row g-3 align-items-start">
-          <div className="col-12 col-md-7">
+        <div className="row g-3 align-items-end">
+          <div className="col-12 col-lg-6">
             <label htmlFor="product-query" className="form-label fw-semibold">Product name</label>
-            <div className="input-group input-group-lg">
+            <div className="input-group">
               <span className="input-group-text bg-white border-end-0" aria-hidden="true">⌕</span>
               <input
                 id="product-query"
@@ -19,11 +19,11 @@ export default function SearchFilters({ query, category, onQueryChange, onCatego
             </div>
             <div className="form-text">Search matches the beginning of a product name.</div>
           </div>
-          <div className="col-12 col-md-3">
+          <div className="col-12 col-sm-6 col-lg-3">
             <label htmlFor="product-category" className="form-label fw-semibold">Category</label>
             <select
               id="product-category"
-              className="form-select form-select-lg"
+              className="form-select"
               value={category}
               onChange={(event) => onCategoryChange(event.target.value)}
             >
@@ -33,8 +33,8 @@ export default function SearchFilters({ query, category, onQueryChange, onCatego
               <option value="ELECTRONICS">Electronics</option>
             </select>
           </div>
-          <div className="col-12 col-md-2 d-grid filter-actions">
-            <button type="button" className="btn btn-outline-secondary btn-lg" onClick={onClear}>
+          <div className="col-12 col-sm-6 col-lg-3 d-grid">
+            <button type="button" className="btn btn-outline-secondary" onClick={onClear}>
               Clear filters
             </button>
           </div>
