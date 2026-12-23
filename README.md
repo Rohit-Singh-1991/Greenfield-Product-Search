@@ -1,62 +1,90 @@
 # SearchHub — Product Catalog Search
 
-A full-stack catalog search application using React, Bootstrap, Java 21, Spring Boot and MongoDB.
+A focused product-catalog search application built with React, Bootstrap, Java 21, Spring Boot and MongoDB.
 
-**Agreed scope:** product search only. Login/authentication, admin visibility management and cloud deployment are intentionally excluded. This local review application should not be exposed publicly without appropriate access controls.
+**Assignment scope:** product search only. The application does not add login, authentication, admin screens or product-management workflows.
 
-## Architecture
+## Live demo
+
+- **Application:** https://greenfield-product-search.vercel.app
+- **Source code:** https://github.com/Rohit-Singh-1991/Greenfield-Product-Search
+
+The frontend is deployed on Vercel. The Spring Boot API is deployed on Render. To keep the reviewer demo free and self-contained, the Render Docker container runs MongoDB beside the API and loads the existing deterministic assignment seed when the database is empty. No external database account, API key or paid service is required.
+
+The live dataset contains 50,000 generated products and seven deterministic `FIX-*` fixtures (50,007 records total). The search API does not expose write operations; the data is only used for the assignment's search scenarios.
+
+**Free-hosting note:** Render's free web services may sleep after inactivity and lose local files on restart. The first request after sleep can take about a minute while the service starts and rebuilds the seeded catalog. This is suitable for a review/demo environment, not a durable production database.
+
+## How the code is organized
+
+### Request flow
 
 ```text
-React + Bootstrap (Vite)
-        |
-        | GET /api/products/search
-        v
-Spring Boot REST API
-  Controller -> Service -> MongoDB repository
-        |
-        v
-MongoDB (products collection)
+React page
+  ├── SearchFilters / Pagination / ProductTable
+  └── useProductSearch
+        └── productService
+              GET /api/products/search
+                    |
+                    v
+             ProductSearchController
+                    |
+                    v
+             ProductSearchService
+                    |
+                    v
+             ProductSearchCriteria
+                    |
+                    v
+          MongoProductSearchRepository
+                    |
+                    v
+              MongoDB products
 ```
 
-The controller handles HTTP parameters, the service validates criteria and builds response metadata, and the repository performs filtering, exact counting, sorting and pagination in MongoDB.
+- **React page:** owns the query, category and current page. It resets pagination when a filter changes.
+- **Search hook:** debounces typing and cancels obsolete requests so stale responses do not overwrite newer results.
+- **API service:** builds query parameters and turns HTTP errors into readable messages.
+- **Controller:** maps HTTP parameters to the search service and rejects invalid page/size values with HTTP 400 before database work.
+- **Criteria:** trims and lowercases the query, parses the category and enforces the search contract.
+- **Service:** coordinates the search and calculates page metadata while mapping database documents to public response records.
+- **Mongo repository:** builds the active/category/prefix predicate, counts matching documents, then fetches only the requested sorted page.
 
-## Repository access for client review
+### MongoDB search design
 
-This repository is currently public, so the reviewer can open the source and clone it without a GitHub invitation. Share this repository URL:
-
-https://github.com/Rohit-Singh-1991/Greenfield-Product-Search
-
-Clone the default `main` branch:
-
-```bash
-git clone https://github.com/Rohit-Singh-1991/Greenfield-Product-Search.git
-cd Greenfield-Product-Search
-```
-
-The complete product-search implementation and the page-validation fix are merged into `main`. Do not use the older `feature/product-search` branch for a fresh review.
-
-Because the repository is public, anyone with the URL can view its source. Do not commit credentials, private customer data, or production secrets.
-
-## Prerequisites
-
-- Java 21
-- Maven 3.9+
-- Node.js 20.19+ (includes npm; required by the current Vite/jsdom toolchain)
-- Docker Desktop with Docker Compose v2
-
-No hosted services, external API keys, or paid services are required for the local review setup.
+- `nameKey` stores a lowercase normalized product name. Prefix search can therefore use the same representation as the incoming query.
+- User text is treated as literal prefix input, not as a regular-expression pattern.
+- Only active products are returned.
+- Sorting by `nameKey` and then `_id` provides stable pagination when multiple products have the same name.
+- MongoDB performs the filtering, exact count, sorting and page retrieval; the browser never downloads the full catalog.
+- Compound indexes cover the general active/name and active/category/name search shapes.
 
 ## Run locally
 
-From the repository root, start MongoDB:
+### Prerequisites
+
+- Java 21
+- Maven 3.9+
+- Node.js 20.19+ and npm
+- Docker Desktop with Docker Compose v2
+
+### 1. Start MongoDB
+
+From the repository root:
 
 ```bash
 docker compose up -d mongo
 ```
 
-### Full assignment dataset (recommended for acceptance checks)
+### 2. Load the assignment dataset
 
-**Destructive:** `scripts/seed-local-50000.js` replaces all documents in the local `searchhub_catalog.products` collection. Run it only against a disposable assignment database. It creates 50,000 generated rows plus seven deterministic `FIX-*` fixtures.
+This script intentionally replaces the local `searchhub_catalog.products` collection. Run it only against the disposable assignment database.
+
+Windows PowerShell:
+
+```powershell
+cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts\seed-local-50000.js"
+```
 
 Bash:
 
@@ -64,39 +92,9 @@ Bash:
 docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts/seed-local-50000.js
 ```
 
-Windows PowerShell (run from the repository root; `cmd.exe` handles the file-input redirection):
+The script inserts 50,000 generated products and seven fixtures, for 50,007 records.
 
-```powershell
-cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts\seed-local-50000.js"
-```
-
-Verify the result is exactly 50,007 documents:
-
-```powershell
-docker exec searchhub-mongo mongosh searchhub_catalog --quiet --eval "printjson({total:db.products.countDocuments(),generated:db.products.countDocuments({_id:/^LOAD-/}),fixtures:db.products.countDocuments({_id:/^FIX-/})})"
-```
-
-Expected: `total: 50007`, `generated: 50000`, `fixtures: 7`.
-
-### Optional small smoke-test dataset
-
-For a quick UI check, use the sample seed. It only inserts SAMPLE rows and does not delete or replace other records.
-
-Windows PowerShell:
-
-```powershell
-cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts\seed-sample.js"
-```
-
-Bash:
-
-```bash
-docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts/seed-sample.js
-```
-
-These SAMPLE rows are not the assignment fixtures and must not be used as evidence for the 50,007-document acceptance or performance checks.
-
-### Start the backend
+### 3. Start the backend
 
 In a new terminal:
 
@@ -105,9 +103,9 @@ cd backend
 mvn spring-boot:run
 ```
 
-API base URL: http://localhost:8080
+The API listens on http://localhost:8080.
 
-### Start the frontend
+### 4. Start the frontend
 
 In another terminal:
 
@@ -117,26 +115,26 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Vite proxies relative `/api` requests to Spring Boot on port 8080. Keep MongoDB and the backend running while using the frontend.
+Open http://localhost:5173. Vite proxies `/api` requests to the local Spring Boot API.
 
-## API
+## API contract
 
 ```http
 GET /api/products/search?q=alpha&category=TOOLS&page=0&size=2
 ```
 
-| Parameter | Default | Rules |
+| Parameter | Default | Validation |
 |---|---:|---|
-| q | empty | Trimmed and lowercased with Locale.ROOT; literal prefix; max 80 characters after trim |
-| category | empty | Exact enum: TOOLS, OFFICE or ELECTRONICS |
-| page | 0 | Zero-based integer, 0–1000 |
-| size | 20 | Integer 1–100 |
+| `q` | Empty | Trimmed and lowercased; literal prefix; maximum 80 characters |
+| `category` | Empty | `TOOLS`, `OFFICE` or `ELECTRONICS` |
+| `page` | 0 | Zero-based integer from 0 to 1000 |
+| `size` | 20 | Integer from 1 to 100 |
 
-Only active products are returned. Sort order is `nameKey ASC, _id ASC`, giving a stable order when names repeat. MongoDB applies skip/limit, and total is counted before pagination. Response items contain only public product fields. Invalid parameters return HTTP 400 with a JSON error message.
+The response contains `items`, `page`, `size`, exact `total` and `totalPages`. Invalid values return HTTP 400 with a JSON error body.
 
-## Tests
+## Run the tests
 
-Backend:
+Backend unit, MVC and Mongo repository tests (MongoDB must be running):
 
 ```powershell
 cd backend
@@ -152,67 +150,35 @@ npm test
 npm run build
 ```
 
-Full-fixture API acceptance (run after loading the 50,007-row seed and starting Spring Boot on port 8080):
+The full API acceptance suite checks fixture identity, active-only filtering, literal matching, category filtering, stable pagination, invalid parameters and empty-result metadata. Run it after loading the full dataset and starting the backend:
 
 ```powershell
-node .\\scripts\\acceptance-check.mjs
+node .\scripts\acceptance-check.mjs
 ```
 
-The script reports nine deterministic checks and exits non-zero if any check fails. It verifies fixture identity, active-only filtering, literal matching, category filtering, stable pagination, invalid-input responses and empty-result metadata. The CI run performs this check against a fresh, isolated MongoDB database.
-
-Browser acceptance tests (Chromium) require MongoDB, the sample data and the Spring Boot API to be running. Start these in separate terminals first:
-
-```powershell
-docker compose up -d mongo
-cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog < scripts\\seed-sample.js"
-cd backend
-mvn spring-boot:run
-```
-
-Then run the browser suite from another terminal:
+Browser integration tests require MongoDB, the sample seed and Spring Boot to be running. Install Chromium once, then run:
 
 ```powershell
 cd frontend
-npm install
 npx playwright install chromium
 npm run test:e2e
 ```
 
-The Playwright suite combines deterministic UI tests (mocked responses for loading/error/race conditions) with live end-to-end integration tests through Vite, Spring Boot and MongoDB. The live tests cover real active-only search, category filters, literal metacharacters, pagination and HTTP 400 validation.
+Performance and query-plan scripts:
 
-GitHub Actions runs backend tests, dependency security audit, frontend unit tests/build, browser UI and live API integration tests, and a full-seed MongoDB job that runs all nine deterministic API acceptance checks, a 60-request benchmark and MongoDB execution-plan capture. The performance job stores acceptance, benchmark and explain-plan output as a downloadable workflow artifact.
+- `scripts/benchmark-search.mjs` records request latency.
+- `scripts/explain-search.mongosh.js` inspects MongoDB query plans.
 
-## Indexes and performance
+## Deployment configuration
 
-The product document declares compound indexes for the supported query shapes:
+The root `Dockerfile` builds and tests the Spring Boot API, installs MongoDB Community Server and MongoDB Shell, and packages the existing 50,007-row seed. `docker/start-with-mongodb.sh` starts MongoDB, seeds an empty database, then launches Spring Boot.
 
-- `active, nameKey, _id` for broad and name-prefix queries.
-- `active, category, nameKey, _id` when category is present.
+For the Vercel frontend, set:
 
-The `scripts/benchmark-search.mjs` runner sends 10 warm-up requests followed by 60 measured broad searches, and records p50/p95/max latency plus host CPU, RAM and OS details. After loading the full 50,007-row seed and starting the API, capture both reports:
+- `VITE_API_BASE_URL=https://greenfield-product-search-api.onrender.com`
 
-```powershell
-New-Item -ItemType Directory -Force .\artifacts | Out-Null
-$env:BENCHMARK_OUTPUT = "artifacts\search-benchmark.json"
-node .\scripts\benchmark-search.mjs
-Remove-Item Env:BENCHMARK_OUTPUT
+For the Render API service, set:
 
-cmd.exe /d /c "docker exec -i searchhub-mongo mongosh searchhub_catalog --quiet < scripts\explain-search.mongosh.js > artifacts\mongodb-explain.json"
-```
+- `FRONTEND_ORIGIN=https://greenfield-product-search.vercel.app`
 
-The explain script verifies the exact seed count and records MongoDB version, available indexes, winning plans, keys/documents examined and execution times for broad, literal-prefix and category-prefix queries. The current search plans use the declared compound indexes. The <=200 ms p95 target is diagnostic, not hardware-independent.
-
-GitHub Actions performs the same full-seed benchmark and explain capture in its `performance-evidence` job. Download the `searchhub-performance-evidence` artifact from the latest successful workflow run. The recorded run, results and query-plan summary are documented in [performance evidence](docs/performance-evidence.md). CI runner results are repeatable evidence, but should not be presented as workstation measurements.
-
-## Review notes
-
-- Search text is normalized with Locale.ROOT, and literal regex characters are escaped.
-- MongoDB does the filter, exact count, sort, skip and limit; the application does not fetch all products for in-memory filtering.
-- UI input debounce is 300 ms. Obsolete requests are aborted and stale results ignored.
-- Prices are stored in integer cents and displayed as USD.
-- Login, admin portal and deployment are excluded by agreed scope; this is not a production-secured public service.
-- Read [the code walkthrough](docs/simple-code-walkthrough.md), [architecture decisions](docs/architecture-decisions.md), and [manual testing checklist](docs/manual-testing-checklist.md).
-
-## AI assistance and verification
-
-AI assistance was used during implementation. The code, tests and decisions should be reviewed and explained by the submitting engineer. Do not claim a local/manual/performance test unless its result was actually observed; use the CI run and recorded benchmark output as evidence.
+The local Vite proxy remains unchanged, so local setup still uses the same two-terminal workflow.
