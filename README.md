@@ -171,7 +171,7 @@ Performance and query-plan scripts:
 
 ## Deployment configuration
 
-The root `Dockerfile` builds and tests the Spring Boot API, installs MongoDB Community Server and MongoDB Shell, and packages the existing 50,007-row seed. `docker/start-with-mongodb.sh` starts MongoDB, seeds an empty database, then launches Spring Boot.
+The root `Dockerfile` packages the Spring Boot API, installs MongoDB Community Server and MongoDB Shell, and packages the existing 50,007-row seed. Backend tests run separately in GitHub Actions against a MongoDB service, matching the repository's integration-test setup. `docker/start-with-mongodb.sh` starts MongoDB, seeds an empty database, then launches Spring Boot.
 
 For the Vercel frontend, set:
 
