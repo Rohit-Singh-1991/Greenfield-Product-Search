@@ -77,6 +77,7 @@ body {
   border-radius: 12px;
 }
 
+/* Keep the clear button level with the two controls, not the helper text. */
 .filter-actions { padding-top: 1.9rem; }
 
 .form-label { margin-bottom: 0.4rem; font-size: 0.9rem; }
@@ -89,17 +90,23 @@ body {
   font-size: 0.9rem;
 }
 
+/* Use a quiet border change rather than Bootstrap's prominent blue focus ring. */
 .form-control:focus,
 .form-select:focus {
-  border-color: #90a7ff;
-  box-shadow: 0 0 0 0.2rem rgba(69, 105, 232, 0.12);
+  border-color: #aeb9c9;
+  box-shadow: none;
+  outline: none;
 }
 
 .form-control:focus-visible,
-.form-select:focus-visible,
+.form-select:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .btn:focus-visible,
 .page-link:focus-visible {
-  outline: 2px solid #4569e8;
+  outline: 2px solid #697b9b;
   outline-offset: 2px;
 }
 
@@ -143,17 +150,18 @@ body {
 .empty-state { background: #fff; }
 .empty-icon { color: #9aa8c0; font-size: 2rem; }
 .pagination .page-link { color: #455fbe; }
-.pagination .page-link:focus { box-shadow: 0 0 0 0.18rem rgba(69, 105, 232, 0.12); }
+.pagination .page-link:focus { box-shadow: none; }
 .page-indicator { color: #69758a !important; }
 
 @media (max-width: 991.98px) {
   .app-shell > .container { max-width: 100%; }
-  .filter-actions { padding-top: 0; }
+  .filter-actions { padding-top: 1.9rem; }
 }
 
 @media (max-width: 575.98px) {
   .app-shell > .container { padding-right: 1rem; padding-left: 1rem; }
   .catalog-meta { align-self: flex-start; }
+  .filter-actions { padding-top: 0; }
   .table { min-width: 510px; }
   .table thead th,
   .table tbody td { padding-right: 0.65rem; padding-left: 0.65rem; }
