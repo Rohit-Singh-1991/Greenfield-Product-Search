@@ -7,9 +7,11 @@ import { useProductSearch } from './hooks/useProductSearch.js';
 export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  // Keep the current page state here so every filter change can reset it.
   const [page, setPage] = useState(0);
   const { items, total, totalPages, loading, error } = useProductSearch(query, category, page);
 
+  // A new search starts from the first page; the previous page may not exist.
   function updateQuery(value) {
     setQuery(value);
     setPage(0);
