@@ -6,7 +6,7 @@ COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 
 COPY src ./src
-RUN mvn -B -q clean package -DskipTests
+RUN mvn -B -ntp clean verify
 
 # Keep the runtime image small and independent from the Maven toolchain.
 FROM eclipse-temurin:21-jre
