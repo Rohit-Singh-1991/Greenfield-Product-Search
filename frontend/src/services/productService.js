@@ -1,4 +1,5 @@
-const API_URL = '/api/products/search';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const API_URL = `${API_BASE_URL}/api/products/search`;
 
 /** Requests one page; the browser never loads the full catalog. */
 export async function searchProducts({ query, category, page, size, signal }) {
