@@ -1,7 +1,10 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 const API_URL = `${API_BASE_URL}/api/products/search`;
 
-/** Requests one page; the browser never loads the full catalog. */
+/**
+ * Calls the search endpoint with the current filters and page details.
+ * Keeping fetch logic here leaves the React components focused on the UI.
+ */
 export async function searchProducts({ query, category, page, size, signal }) {
   const params = new URLSearchParams({
     q: query,
