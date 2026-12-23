@@ -175,7 +175,7 @@ The root `Dockerfile` packages the Spring Boot API, installs MongoDB Community S
 
 For the Vercel frontend, set:
 
-- `VITE_API_BASE_URL=https://greenfield-product-search-api.onrender.com`
+- `VITE_API_BASE_URL=https://greenfield-searchhub-api.onrender.com`
 
 For the Render API service, set:
 
