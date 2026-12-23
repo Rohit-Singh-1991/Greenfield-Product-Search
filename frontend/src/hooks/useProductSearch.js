@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { searchProducts } from '../services/productService.js';
 
-/** Keeps debounce and request cancellation out of the page component. */
+/**
+ * Loads one page of products when the search options change.
+ * Debouncing avoids a request for every keystroke, and AbortController
+ * prevents an older request from replacing results for a newer search.
+ */
 export function useProductSearch(query, category, page, size = 20) {
   const [result, setResult] = useState({
     items: [], page: 0, size, total: 0, totalPages: 0,
@@ -15,6 +19,7 @@ export function useProductSearch(query, category, page, size = 20) {
 
     setLoading(true);
     setError('');
+    // Wait until typing pauses before sending the request.
     const timer = window.setTimeout(async () => {
       try {
         const data = await searchProducts({
