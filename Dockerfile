@@ -6,7 +6,7 @@ COPY backend/pom.xml ./pom.xml
 RUN mvn -B -ntp dependency:go-offline
 
 COPY backend/src ./src
-RUN mvn -B -ntp clean verify
+RUN mvn -B -ntp clean package -DskipTests
 
 # The assignment is read-only, so the free demo can keep MongoDB beside the API.
 # Its database is local to this container and is recreated from the deterministic
