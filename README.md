@@ -17,6 +17,8 @@ The live dataset contains 50,000 generated products and seven deterministic `FIX
 
 ## How the code is organized
 
+For a guided explanation of the request flow, design choices and likely interview questions, see [docs/INTERVIEW_WALKTHROUGH.md](docs/INTERVIEW_WALKTHROUGH.md). It follows one search request from the React page through Spring Boot to MongoDB.
+
 ### Request flow
 
 ```text
